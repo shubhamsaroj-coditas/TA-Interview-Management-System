@@ -1,0 +1,58 @@
+<app-page-header title="Settings" subtitle="Changes apply immediately for everyone and are recorded in the audit log." />
+
+@if (loadFailed()) {
+  <div class="error" role="alert">Could not load the settings. <button mat-button type="button" (click)="reload()">Retry</button></div>
+} @else if (loaded()) {
+  <form class="settings" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (formError()) { <div class="error" role="alert">{{ formError() }}</div> }
+
+    <section class="block">
+      <h2>{{ info().timezone.label }}</h2>
+      <p class="help">{{ info().timezone.description }}</p>
+      <mat-form-field appearance="outline">
+        <mat-label>Timezone</mat-label>
+        <mat-select formControlName="timezone">
+          @for (z of timezones(); track z) { <mat-option [value]="z">{{ z }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <p class="note">Existing records keep their stored UTC times. Visit dates already recorded keep the day they were created on.</p>
+    </section>
+
+    <section class="block">
+      <h2>{{ info().waitingThresholdMinutes.label }}</h2>
+      <p class="help">{{ info().waitingThresholdMinutes.description }}</p>
+      <mat-form-field appearance="outline">
+        <mat-label>Minutes</mat-label>
+        <input matInput type="number" inputmode="numeric" min="1" max="240" step="1" formControlName="waitingThresholdMinutes" />
+        <mat-hint>1 to 240. Default {{ info().waitingThresholdMinutes.default }}.</mat-hint>
+        @if (error('waitingThresholdMinutes'); as e) { <mat-error>{{ e }}</mat-error> }
+      </mat-form-field>
+    </section>
+
+    <section class="block">
+      <h2>{{ info().receptionCanAddWalkIns.label }}</h2>
+      <p class="help">{{ info().receptionCanAddWalkIns.description }}</p>
+      <mat-slide-toggle formControlName="receptionCanAddWalkIns">{{ form.controls.receptionCanAddWalkIns.value ? 'On' : 'Off' }}</mat-slide-toggle>
+    </section>
+
+    <section class="block">
+      <h2>{{ info().noShowGraceMinutes.label }}</h2>
+      <p class="help">{{ info().noShowGraceMinutes.description }}</p>
+      <mat-form-field appearance="outline">
+        <mat-label>Minutes</mat-label>
+        <input matInput type="number" inputmode="numeric" min="0" max="480" step="1" formControlName="noShowGraceMinutes" />
+        <mat-hint>0 to 480. Default {{ info().noShowGraceMinutes.default }}.</mat-hint>
+        @if (error('noShowGraceMinutes'); as e) { <mat-error>{{ e }}</mat-error> }
+      </mat-form-field>
+    </section>
+
+    <div class="actions">
+      <button mat-flat-button type="submit" [disabled]="saving() || !dirty()">{{ saving() ? 'Saving…' : 'Save changes' }}</button>
+      <button mat-button type="button" [disabled]="saving() || !dirty()" (click)="reload()">Discard changes</button>
+      <button mat-button type="button" [disabled]="saving()" (click)="restoreDefaults()">Restore defaults</button>
+    </div>
+    @if (info().timezone.updatedAt; as t) { <p class="note">Last change to the timezone: {{ t | localDateTime }}</p> }
+  </form>
+} @else {
+  <p class="help">Loading…</p>
+}

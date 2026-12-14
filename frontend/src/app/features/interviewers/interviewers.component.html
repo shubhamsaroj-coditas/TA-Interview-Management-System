@@ -1,0 +1,87 @@
+<app-page-header title="Interviewer & Panel Management" subtitle="Manage interviewers, their expertise and availability.">
+  <button mat-flat-button (click)="add()"><mat-icon>person_add</mat-icon> Add interviewer</button>
+</app-page-header>
+
+<div class="filters">
+  <mat-form-field appearance="outline" class="search">
+    <mat-label>Search name, ID, email or designation</mat-label>
+    <input matInput [formControl]="search" />
+    <mat-icon matSuffix>search</mat-icon>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Department</mat-label>
+    <mat-select [formControl]="departmentId">
+      <mat-option value="">All departments</mat-option>
+      @for (d of departments(); track d.id) { <mat-option [value]="d.id">{{ d.name }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Skill</mat-label>
+    <mat-select [formControl]="skill">
+      <mat-option value="">All skills</mat-option>
+      @for (s of skills(); track s) { <mat-option [value]="s">{{ s }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Status</mat-label>
+    <mat-select [formControl]="status">
+      <mat-option value="">All</mat-option>
+      <mat-option value="ACTIVE">Active</mat-option>
+      <mat-option value="INACTIVE">Inactive</mat-option>
+    </mat-select>
+  </mat-form-field>
+</div>
+
+<div class="table-wrap">
+  @if (failed()) {
+    <app-empty-state icon="error_outline" title="Could not load interviewers" message="Check your connection and try again.">
+      <button mat-stroked-button (click)="load()">Retry</button>
+    </app-empty-state>
+  } @else if (loaded() && rows().length === 0) {
+    <app-empty-state icon="supervisor_account" title="No interviewers found" message="Try changing the search or filters." />
+  } @else {
+    <table mat-table [dataSource]="rows()" matSort [matSortActive]="sort().active" [matSortDirection]="sort().direction" (matSortChange)="onSort($event)">
+      <ng-container matColumnDef="employeeId">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Employee ID</th>
+        <td mat-cell *matCellDef="let r">{{ r.employeeId }}</td>
+      </ng-container>
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Name</th>
+        <td mat-cell *matCellDef="let r"><strong>{{ r.name }}</strong>@if (r.userEmail) { <mat-icon class="linked" [matTooltip]="'Can sign in: ' + r.userEmail">link</mat-icon> }</td>
+      </ng-container>
+      <ng-container matColumnDef="department">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Department</th>
+        <td mat-cell *matCellDef="let r">{{ r.department || '-' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="designation">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Designation</th>
+        <td mat-cell *matCellDef="let r">{{ r.designation || '-' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="skills">
+        <th mat-header-cell *matHeaderCellDef>Skills</th>
+        <td mat-cell *matCellDef="let r"><span class="chips">@for (s of r.skills; track s) { <span class="chip">{{ s }}</span> }</span></td>
+      </ng-container>
+      <ng-container matColumnDef="upcoming">
+        <th mat-header-cell *matHeaderCellDef>Upcoming</th>
+        <td mat-cell *matCellDef="let r">{{ r.upcomingCount }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+        <td mat-cell *matCellDef="let r"><app-status-badge kind="account" [status]="r.status" /></td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef><span class="visually-hidden">Actions</span></th>
+        <td mat-cell *matCellDef="let r" class="actions">
+          <button mat-icon-button matTooltip="Availability and interviews" aria-label="View schedule" (click)="view(r)"><mat-icon>event_available</mat-icon></button>
+          <button mat-icon-button matTooltip="Edit" aria-label="Edit interviewer" (click)="edit(r)"><mat-icon>edit</mat-icon></button>
+          <button mat-icon-button [matTooltip]="r.status === 'ACTIVE' ? 'Deactivate' : 'Activate'" [attr.aria-label]="r.status === 'ACTIVE' ? 'Deactivate interviewer' : 'Activate interviewer'" (click)="toggleStatus(r)">
+            <mat-icon>{{ r.status === 'ACTIVE' ? 'person_off' : 'person' }}</mat-icon>
+          </button>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns" [class.inactive]="row.status === 'INACTIVE'"></tr>
+    </table>
+    <mat-paginator [length]="total()" [pageSize]="size()" [pageIndex]="page()" [pageSizeOptions]="[10, 25, 50]" (page)="onPage($event)" showFirstLastButtons />
+  }
+</div>

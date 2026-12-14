@@ -1,0 +1,18 @@
+.filters {
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 4px;
+  mat-form-field { width: 170px; }
+  .date { width: 190px; }
+  .search { flex: 1 1 260px; max-width: 340px; width: auto; }
+  .clear { margin-bottom: 22px; }
+}
+.tracking-table { min-width: 1700px; }
+td, th { white-space: nowrap; }
+.walkin {
+  margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 500;
+  color: var(--status-purple-fg); background: var(--status-purple-bg);
+}
+tr.overdue td { background: var(--status-warning-bg); }
+td.over { color: var(--status-warning-fg); font-weight: 600; }
+.warn { vertical-align: middle; font-size: 18px; width: 18px; height: 18px; margin-left: 4px; }
+tr.faded td { color: var(--app-muted); }
+.none { color: var(--app-muted); }

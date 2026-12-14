@@ -1,0 +1,8 @@
+.settings { max-width: 640px; display: flex; flex-direction: column; gap: 8px; }
+.block { border: 1px solid var(--app-border); border-radius: 12px; padding: 16px 18px; }
+.block h2 { font-size: 16px; margin: 0 0 4px; }
+.help { color: var(--app-muted); font-size: 13px; margin: 0 0 12px; }
+.note { color: var(--app-muted); font-size: 12px; margin: 4px 0 0; }
+mat-form-field { width: 100%; max-width: 320px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.error { background: var(--status-danger-bg); color: var(--status-danger-fg); padding: 10px 14px; border-radius: 10px; margin-bottom: 8px; font-size: 14px; }

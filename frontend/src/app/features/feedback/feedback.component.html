@@ -1,0 +1,87 @@
+<app-page-header title="Interview Feedback" [subtitle]="isStaff ? 'Feedback submitted for interview rounds.' : 'Give feedback for interviews you took part in, and review what you wrote.'" />
+
+@if (isInterviewer) {
+  <section class="pending">
+    <h2>Waiting for your feedback</h2>
+    @if (pending().length === 0) {
+      <p class="muted">Nothing waiting. Completed interviews you took part in will appear here until you submit feedback.</p>
+    }
+    @for (p of pending(); track p.interviewId) {
+      <div class="pending-item">
+        <div>
+          <strong>{{ p.candidateName }}</strong> <span class="muted">{{ p.candidateCode }}</span>
+          <div class="muted">{{ p.round }} · {{ p.interviewStart | localDateTime }} · {{ p.role === 'LEAD' ? 'Lead interviewer' : 'Panel member' }}</div>
+        </div>
+        <button mat-flat-button (click)="give(p)"><mat-icon>rate_review</mat-icon> Give feedback</button>
+      </div>
+    }
+  </section>
+  <h2 class="list-title">My feedback</h2>
+}
+
+<div class="filters">
+  <mat-form-field appearance="outline" class="search">
+    <mat-label>{{ isStaff ? 'Search candidate, ID or interviewer' : 'Search candidate or ID' }}</mat-label>
+    <input matInput [formControl]="search" />
+    <mat-icon matSuffix>search</mat-icon>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Recommendation</mat-label>
+    <mat-select [formControl]="recommendation">
+      <mat-option value="">All</mat-option>
+      @for (o of recommendations; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Submitted from</mat-label>
+    <input matInput type="date" [formControl]="from" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Submitted to</mat-label>
+    <input matInput type="date" [formControl]="to" />
+  </mat-form-field>
+</div>
+
+<div class="table-wrap">
+  @if (failed()) {
+    <app-empty-state icon="error_outline" title="Could not load feedback" message="Check your connection and try again.">
+      <button mat-stroked-button (click)="load()">Retry</button>
+    </app-empty-state>
+  } @else if (loaded() && rows().length === 0) {
+    <app-empty-state icon="rate_review" title="No feedback yet" [message]="isStaff ? 'Feedback appears here once interviewers submit it.' : 'Feedback you submit will appear here.'" />
+  } @else {
+    <table mat-table [dataSource]="rows()" matSort [matSortActive]="sort().active" [matSortDirection]="sort().direction" (matSortChange)="onSort($event)">
+      <ng-container matColumnDef="candidateName">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Candidate</th>
+        <td mat-cell *matCellDef="let r"><strong>{{ r.candidateName }}</strong> <span class="muted">{{ r.candidateCode }}</span></td>
+      </ng-container>
+      <ng-container matColumnDef="round">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Round</th>
+        <td mat-cell *matCellDef="let r">{{ r.round }}</td>
+      </ng-container>
+      <ng-container matColumnDef="interviewerName">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Interviewer</th>
+        <td mat-cell *matCellDef="let r">{{ r.interviewerName }}</td>
+      </ng-container>
+      <ng-container matColumnDef="overallRating">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Overall</th>
+        <td mat-cell *matCellDef="let r">{{ r.overallRating }} / 5</td>
+      </ng-container>
+      <ng-container matColumnDef="recommendation">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Recommendation</th>
+        <td mat-cell *matCellDef="let r"><app-status-badge kind="recommendation" [status]="r.recommendation" /></td>
+      </ng-container>
+      <ng-container matColumnDef="submittedAt">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Submitted</th>
+        <td mat-cell *matCellDef="let r">{{ r.submittedAt | localDateTime }}</td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef><span class="visually-hidden">Actions</span></th>
+        <td mat-cell *matCellDef="let r" class="actions"><button mat-stroked-button (click)="view(r)">View</button></td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+    <mat-paginator [length]="total()" [pageSize]="size()" [pageIndex]="page()" [pageSizeOptions]="[10, 25, 50]" (page)="onPage($event)" showFirstLastButtons />
+  }
+</div>

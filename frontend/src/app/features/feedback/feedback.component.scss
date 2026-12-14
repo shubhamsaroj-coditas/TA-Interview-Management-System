@@ -1,0 +1,13 @@
+.pending { background: var(--app-surface-alt, #f4f6fa); border-radius: 14px; padding: 16px 18px; margin-bottom: 20px; }
+.pending h2, .list-title { font-size: 16px; font-weight: 600; margin: 0 0 10px; }
+.list-title { margin: 8px 0 12px; }
+.pending-item { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--app-border); }
+.pending-item:first-of-type { border-top: 0; }
+.muted { color: var(--app-muted); font-size: 13px; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 4px; }
+.filters mat-form-field { width: 170px; }
+.filters .search { flex: 1 1 260px; max-width: 360px; }
+.table-wrap { overflow-x: auto; }
+.actions { text-align: right; white-space: nowrap; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+strong + .muted { margin-left: 8px; }

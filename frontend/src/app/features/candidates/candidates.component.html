@@ -1,0 +1,99 @@
+<app-page-header title="Candidate Management" [subtitle]="subtitle()">
+  @if (canManage) {
+    <button mat-stroked-button (click)="reviewDuplicates()"><mat-icon>compare_arrows</mat-icon> Review duplicates</button>
+    <button mat-flat-button (click)="add()"><mat-icon>person_add</mat-icon> Add candidate</button>
+  }
+</app-page-header>
+
+<div class="filters">
+  <mat-form-field appearance="outline" class="search">
+    <mat-label>{{ canManage ? 'Search name, email, mobile or ID' : 'Search name or ID' + (showFilters ? '' : ' or mobile') }}</mat-label>
+    <input matInput [formControl]="search" />
+    <mat-icon matSuffix>search</mat-icon>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Position</mat-label>
+    <input matInput [formControl]="position" />
+  </mat-form-field>
+  @if (canManage || !showFilters) {
+    <mat-form-field appearance="outline">
+      <mat-label>Department</mat-label>
+      <mat-select [formControl]="departmentId">
+        <mat-option value="">All departments</mat-option>
+        @for (d of departments(); track d.id) { <mat-option [value]="d.id">{{ d.name }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+  }
+  @if (canManage) {
+    <mat-form-field appearance="outline">
+      <mat-label>Source</mat-label>
+      <mat-select [formControl]="source">
+        <mat-option value="">All sources</mat-option>
+        @for (s of sources; track s) { <mat-option [value]="s">{{ s }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+  }
+  @if (showFilters) {
+    <mat-form-field appearance="outline" class="exp">
+      <mat-label>Min years</mat-label>
+      <input matInput type="number" min="0" [formControl]="minExp" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="exp">
+      <mat-label>Max years</mat-label>
+      <input matInput type="number" min="0" [formControl]="maxExp" />
+    </mat-form-field>
+  }
+  @if (filtering()) { <button mat-button (click)="clearFilters()">Clear filters</button> }
+</div>
+
+<div class="table-wrap">
+  @if (failed()) {
+    <app-empty-state icon="error_outline" title="Could not load candidates" message="Check your connection and try again.">
+      <button mat-stroked-button (click)="load()">Retry</button>
+    </app-empty-state>
+  } @else if (loaded() && rows().length === 0) {
+    <app-empty-state icon="person_search" title="No candidates found" [message]="filtering() ? 'Try changing the search or filters.' : 'Nothing to show yet.'" />
+  } @else {
+    <table mat-table [dataSource]="rows()" matSort [matSortActive]="sort().active" [matSortDirection]="sort().direction" (matSortChange)="onSort($event)">
+      <ng-container matColumnDef="code">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>ID</th>
+        <td mat-cell *matCellDef="let c">{{ c.code }}</td>
+      </ng-container>
+      <ng-container matColumnDef="fullName">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Name</th>
+        <td mat-cell *matCellDef="let c"><strong>{{ c.fullName }}</strong></td>
+      </ng-container>
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef>Email</th>
+        <td mat-cell *matCellDef="let c">{{ c.email }}</td>
+      </ng-container>
+      <ng-container matColumnDef="mobile">
+        <th mat-header-cell *matHeaderCellDef>Mobile</th>
+        <td mat-cell *matCellDef="let c">{{ c.mobile }}</td>
+      </ng-container>
+      <ng-container matColumnDef="position">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Position</th>
+        <td mat-cell *matCellDef="let c">{{ c.position }}</td>
+      </ng-container>
+      <ng-container matColumnDef="department">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Department</th>
+        <td mat-cell *matCellDef="let c">{{ c.department || '-' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="totalExperienceYears">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Experience</th>
+        <td mat-cell *matCellDef="let c">{{ c.totalExperienceYears === null || c.totalExperienceYears === undefined ? '-' : c.totalExperienceYears + ' yrs' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="source">
+        <th mat-header-cell *matHeaderCellDef>Source</th>
+        <td mat-cell *matCellDef="let c">{{ c.source || '-' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="resume">
+        <th mat-header-cell *matHeaderCellDef>Resume</th>
+        <td mat-cell *matCellDef="let c">{{ c.resume ? 'Yes' : 'No' }}</td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns" [class.clickable]="showFilters" (click)="open(row)" [attr.tabindex]="showFilters ? 0 : null" (keydown.enter)="open(row)"></tr>
+    </table>
+    <mat-paginator [length]="total()" [pageSize]="size()" [pageIndex]="page()" [pageSizeOptions]="[10, 25, 50]" (page)="onPage($event)" showFirstLastButtons />
+  }
+</div>

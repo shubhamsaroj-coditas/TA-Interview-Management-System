@@ -1,0 +1,109 @@
+<app-page-header title="Interview Schedule" subtitle="Calendar and list of all interviews. Times are shown in the display timezone.">
+  @if (canSchedule()) {
+    <button mat-flat-button (click)="schedule()"><mat-icon>add</mat-icon> Schedule New Interview</button>
+  }
+</app-page-header>
+
+<div class="toolbar">
+  <mat-button-toggle-group [value]="view()" (change)="setView($event.value)" aria-label="View" hideSingleSelectionIndicator>
+    <mat-button-toggle value="day">Day</mat-button-toggle>
+    <mat-button-toggle value="week">Week</mat-button-toggle>
+    <mat-button-toggle value="month">Month</mat-button-toggle>
+    <mat-button-toggle value="list">List</mat-button-toggle>
+  </mat-button-toggle-group>
+  @if (view() !== 'list') {
+    <div class="nav">
+      <button mat-icon-button aria-label="Previous" (click)="step(-1)"><mat-icon>chevron_left</mat-icon></button>
+      <button mat-stroked-button (click)="goToday()">Today</button>
+      <button mat-icon-button aria-label="Next" (click)="step(1)"><mat-icon>chevron_right</mat-icon></button>
+      <h2>{{ title() }}</h2>
+    </div>
+  }
+</div>
+
+@if (failed()) {
+  <app-empty-state icon="error_outline" title="Could not load interviews" message="Check your connection and try again.">
+    <button mat-stroked-button (click)="load()">Retry</button>
+  </app-empty-state>
+} @else {
+  @switch (view()) {
+    @case ('day') {
+      <div class="day app-card">
+        @for (i of dayItems(); track i.id) {
+          <button class="chip day-chip" [class]="'chip day-chip s-' + tone(i.status)" (click)="open(i.id)">
+            <strong>{{ i.start | localDateTime: 'time' }}–{{ i.end | localDateTime: 'time' }}</strong>
+            <span>{{ i.candidateName }} · {{ i.round }}</span>
+            <span class="muted">{{ i.interviewerName ?? 'No interviewer' }} · {{ i.mode === 'ONLINE' ? 'Online' : i.mode === 'OFFLINE' ? 'Offline' : '' }}</span>
+          </button>
+        } @empty {
+          @if (loaded()) { <app-empty-state icon="event_available" title="No interviews on this day" /> }
+        }
+      </div>
+    }
+    @case ('week') {
+      <div class="grid week">
+        @for (c of cells(); track c.date) {
+          <div class="cell" [class.today]="c.isToday">
+            <button class="date" (click)="openDay(c.date)">{{ weekdays[$index] }} {{ c.date.slice(8) }}</button>
+            @for (i of c.items; track i.id) {
+              <button [class]="'chip s-' + tone(i.status)" (click)="open(i.id)" [title]="i.candidateName + ' · ' + i.round">
+                <strong>{{ i.start | localDateTime: 'time' }}</strong> {{ i.candidateName }}
+              </button>
+            } @empty { <span class="none">—</span> }
+          </div>
+        }
+      </div>
+    }
+    @case ('month') {
+      <div class="grid month">
+        @for (w of weekdays; track w) { <div class="head">{{ w }}</div> }
+        @for (c of cells(); track c.date) {
+          <div class="cell small" [class.today]="c.isToday" [class.other]="!c.inMonth">
+            <button class="date" (click)="openDay(c.date)">{{ +c.date.slice(8) }}</button>
+            @for (i of c.items.slice(0, 3); track i.id) {
+              <button [class]="'chip s-' + tone(i.status)" (click)="open(i.id)" [title]="i.candidateName + ' · ' + i.round">
+                <strong>{{ i.start | localDateTime: 'time' }}</strong> {{ i.candidateName }}
+              </button>
+            }
+            @if (c.items.length > 3) { <button class="more" (click)="openDay(c.date)">+{{ c.items.length - 3 }} more</button> }
+          </div>
+        }
+      </div>
+    }
+    @case ('list') {
+      <div class="filters">
+        <mat-form-field appearance="outline" class="search">
+          <mat-label>Search candidate, ID or round</mat-label>
+          <input matInput [formControl]="search" />
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Status</mat-label>
+          <mat-select [formControl]="status">
+            <mat-option value="">All statuses</mat-option>
+            @for (s of statuses; track s.value) { <mat-option [value]="s.value">{{ s.label }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="table-wrap">
+        @if (loaded() && rows().length === 0) {
+          <app-empty-state icon="event_available" title="No interviews found" />
+        } @else {
+          <table mat-table [dataSource]="rows()">
+            <ng-container matColumnDef="candidateName"><th mat-header-cell *matHeaderCellDef>Candidate</th><td mat-cell *matCellDef="let r"><strong>{{ r.candidateName }}</strong></td></ng-container>
+            <ng-container matColumnDef="candidateCode"><th mat-header-cell *matHeaderCellDef>Candidate ID</th><td mat-cell *matCellDef="let r">{{ r.candidateCode }}</td></ng-container>
+            <ng-container matColumnDef="position"><th mat-header-cell *matHeaderCellDef>Position</th><td mat-cell *matCellDef="let r">{{ r.position }}</td></ng-container>
+            <ng-container matColumnDef="when"><th mat-header-cell *matHeaderCellDef>Date and time</th><td mat-cell *matCellDef="let r">{{ r.start | localDateTime }}</td></ng-container>
+            <ng-container matColumnDef="round"><th mat-header-cell *matHeaderCellDef>Round</th><td mat-cell *matCellDef="let r">{{ r.round }}</td></ng-container>
+            <ng-container matColumnDef="interviewer"><th mat-header-cell *matHeaderCellDef>Interviewer</th><td mat-cell *matCellDef="let r">{{ r.interviewerName ?? '—' }}</td></ng-container>
+            <ng-container matColumnDef="mode"><th mat-header-cell *matHeaderCellDef>Mode</th><td mat-cell *matCellDef="let r">{{ r.mode === 'ONLINE' ? 'Online' : r.mode === 'OFFLINE' ? 'Offline' : '—' }}</td></ng-container>
+            <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>Status</th><td mat-cell *matCellDef="let r"><app-status-badge kind="interview" [status]="r.status" /></td></ng-container>
+            <tr mat-header-row *matHeaderRowDef="columns"></tr>
+            <tr mat-row *matRowDef="let row; columns: columns" class="clickable" tabindex="0" (click)="open(row.id)" (keydown.enter)="open(row.id)"></tr>
+          </table>
+          <mat-paginator [length]="total()" [pageSize]="size()" [pageIndex]="page()" [pageSizeOptions]="[10, 25, 50]" (page)="onPage($event)" showFirstLastButtons />
+        }
+      </div>
+    }
+  }
+}

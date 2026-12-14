@@ -1,0 +1,132 @@
+<h2 mat-dialog-title>{{ isReschedule ? 'Reschedule interview' : 'Schedule new interview' }}</h2>
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <mat-dialog-content class="content">
+    @if (formError()) { <div class="form-error" role="alert">{{ formError() }}</div> }
+
+    @if (existing) {
+      <div class="prefill">
+        <div><span>Candidate</span><br />{{ existing.candidateName }} ({{ existing.candidateCode }})</div>
+        <div><span>Position</span><br />{{ existing.position }}</div>
+        <div><span>Round</span><br />{{ existing.round }}</div>
+        <div><span>Currently</span><br />{{ existing.start | localDateTime }}</div>
+      </div>
+    } @else {
+      <mat-form-field appearance="outline">
+        <mat-label>Candidate (name, ID, email or phone)</mat-label>
+        <input matInput formControlName="candidate" [matAutocomplete]="cand" autocomplete="off" />
+        <mat-autocomplete #cand="matAutocomplete" [displayWith]="displayCandidate" (optionSelected)="pickCandidate($event.option.value)">
+          @for (c of candidates(); track c.id) { <mat-option [value]="c">{{ c.fullName }} · {{ c.code }} · {{ c.position }}</mat-option> }
+        </mat-autocomplete>
+        @if (form.controls.candidate.hasError('required')) { <mat-error>Choose a candidate from the list</mat-error> }
+        @else if (serverError('candidate')) { <mat-error>{{ serverError('candidate') }}</mat-error> }
+      </mat-form-field>
+      @if (selectedCandidate(); as c) {
+        <div class="prefill">
+          <div><span>Email</span><br />{{ c.email }}</div>
+          <div><span>Contact number</span><br />{{ c.mobile }}</div>
+          <div><span>Position</span><br />{{ c.position }}</div>
+          <div><span>Department</span><br />{{ c.department ?? '—' }}</div>
+        </div>
+      }
+      <mat-form-field appearance="outline">
+        <mat-label>Interview round</mat-label>
+        <input matInput formControlName="round" placeholder="e.g. Technical Round 1" maxlength="100" />
+        @if (form.controls.round.hasError('required')) { <mat-error>Enter the interview round</mat-error> }
+      </mat-form-field>
+    }
+
+    <div class="row">
+      <mat-form-field appearance="outline">
+        <mat-label>Interviewer</mat-label>
+        <mat-select formControlName="interviewerId" (selectionChange)="onInterviewerChange()">
+          @for (p of interviewers(); track p.id) { <mat-option [value]="p.id">{{ p.name }}</mat-option> }
+        </mat-select>
+        @if (form.controls.interviewerId.hasError('required')) { <mat-error>Choose an interviewer</mat-error> }
+        @else if (serverError('interviewerId')) { <mat-error>{{ serverError('interviewerId') }}</mat-error> }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Panel members (optional)</mat-label>
+        <mat-select formControlName="panelIds" multiple>
+          @for (p of panelOptions(); track p.id) { <mat-option [value]="p.id">{{ p.name }}</mat-option> }
+        </mat-select>
+        @if (serverError('panelIds')) { <mat-error>{{ serverError('panelIds') }}</mat-error> }
+      </mat-form-field>
+    </div>
+
+    <div class="row">
+      <mat-form-field appearance="outline">
+        <mat-label>Interview date ({{ tz.timezone() }})</mat-label>
+        <input matInput type="date" formControlName="date" />
+        @if (form.controls.date.hasError('required')) { <mat-error>Choose a date</mat-error> }
+        @else if (serverError('date')) { <mat-error>{{ serverError('date') }}</mat-error> }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Start time</mat-label>
+        <input matInput type="time" formControlName="time" />
+        @if (form.controls.time.hasError('required')) { <mat-error>Choose a start time</mat-error> }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Duration (minutes)</mat-label>
+        <input matInput type="number" formControlName="durationMin" min="5" max="480" />
+        @if (form.controls.durationMin.errors; as e) { <mat-error>{{ e['required'] ? 'Enter the duration' : 'Use 5 to 480 minutes' }}</mat-error> }
+      </mat-form-field>
+    </div>
+
+    @if (availability(); as a) {
+      @if (a.busy.length) {
+        <div class="busy" role="status">
+          {{ a.interviewerName }} is booked:
+          @for (b of a.busy; track b.interviewId) { {{ b.start | localDateTime: 'time' }}–{{ b.end | localDateTime: 'time' }} ({{ b.round }}){{ $last ? '' : ', ' }} }
+        </div>
+      } @else {
+        <div class="free" role="status">{{ a.interviewerName }} has no interviews on this day.</div>
+      }
+    }
+
+    <div class="row">
+      <mat-form-field appearance="outline">
+        <mat-label>Interview mode</mat-label>
+        <mat-select formControlName="mode">
+          <mat-option value="ONLINE">Online</mat-option>
+          <mat-option value="OFFLINE">Offline</mat-option>
+        </mat-select>
+        @if (form.controls.mode.hasError('required')) { <mat-error>Choose Online or Offline</mat-error> }
+      </mat-form-field>
+      @if (form.controls.mode.value === 'ONLINE') {
+        <mat-form-field appearance="outline">
+          <mat-label>Meeting link</mat-label>
+          <input matInput formControlName="meetingLink" placeholder="https://…" />
+          @if (form.controls.meetingLink.hasError('required')) { <mat-error>A meeting link is required</mat-error> }
+          @else if (form.controls.meetingLink.hasError('pattern')) { <mat-error>Enter a link starting with http:// or https://</mat-error> }
+          @else if (serverError('meetingLink')) { <mat-error>{{ serverError('meetingLink') }}</mat-error> }
+        </mat-form-field>
+      }
+      @if (form.controls.mode.value === 'OFFLINE') {
+        <mat-form-field appearance="outline">
+          <mat-label>Room / location</mat-label>
+          <input matInput formControlName="room" maxlength="200" />
+          @if (form.controls.room.hasError('required')) { <mat-error>A room or location is required</mat-error> }
+        </mat-form-field>
+      }
+    </div>
+
+    @if (isReschedule) {
+      <mat-form-field appearance="outline">
+        <mat-label>Reason for rescheduling</mat-label>
+        <textarea matInput rows="2" formControlName="reason" maxlength="500"></textarea>
+        @if (form.controls.reason.hasError('required')) { <mat-error>A reason is required</mat-error> }
+        @else if (form.controls.reason.hasError('minlength')) { <mat-error>Enter at least 3 characters</mat-error> }
+        @else if (serverError('reason')) { <mat-error>{{ serverError('reason') }}</mat-error> }
+      </mat-form-field>
+    } @else {
+      <mat-form-field appearance="outline">
+        <mat-label>Additional notes (optional)</mat-label>
+        <textarea matInput rows="2" formControlName="notes" maxlength="1000"></textarea>
+      </mat-form-field>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : isReschedule ? 'Reschedule' : 'Schedule interview' }}</button>
+  </mat-dialog-actions>
+</form>

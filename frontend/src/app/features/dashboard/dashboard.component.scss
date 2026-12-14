@@ -1,0 +1,26 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.schedule-head {
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px;
+  h2 { margin: 0; font-size: 18px; font-weight: 600; }
+}
+
+.filters {
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 4px;
+  mat-form-field { width: 170px; }
+  .search { flex: 1 1 280px; max-width: 380px; width: auto; }
+  .clear { margin-bottom: 22px; }
+}
+
+.schedule-table { min-width: 1500px; }
+.walkin {
+  margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 500;
+  color: var(--status-purple-fg); background: var(--status-purple-bg);
+}
+tr.faded td { color: var(--app-muted); }
+td, th { white-space: nowrap; }

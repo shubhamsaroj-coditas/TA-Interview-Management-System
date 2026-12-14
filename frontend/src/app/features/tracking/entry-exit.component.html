@@ -1,0 +1,113 @@
+<app-page-header title="Candidate Entry & Exit" [subtitle]="timezone() ? 'Times shown in ' + timezone() + '. Waiting longer than ' + threshold() + ' minutes is highlighted.' : 'Track candidates from arrival to departure'">
+  <button mat-stroked-button (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
+</app-page-header>
+
+<div class="filters">
+  <mat-form-field appearance="outline" class="date">
+    <mat-label>Date (default today)</mat-label>
+    <input matInput type="date" [formControl]="date" />
+  </mat-form-field>
+  <mat-form-field appearance="outline" class="search">
+    <mat-label>Search candidate name or ID</mat-label>
+    <input matInput [formControl]="search" />
+    <mat-icon matSuffix>search</mat-icon>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Position</mat-label>
+    <input matInput [formControl]="position" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Status</mat-label>
+    <mat-select [formControl]="status">
+      <mat-option value="">All statuses</mat-option>
+      @for (s of statuses; track s.value) { <mat-option [value]="s.value">{{ s.label }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  @if (hasFilters()) { <button mat-button class="clear" (click)="clearFilters()">Clear filters</button> }
+</div>
+
+<div class="table-wrap">
+  @if (failed()) {
+    <app-empty-state icon="error_outline" title="Could not load the visits" message="Check your connection and try again.">
+      <button mat-stroked-button (click)="load()">Retry</button>
+    </app-empty-state>
+  } @else if (loaded() && rows().length === 0) {
+    <app-empty-state icon="swap_horiz" [title]="hasFilters() ? 'No visits match your filters' : 'No candidates expected on this date'" [message]="hasFilters() ? 'Try changing or clearing the filters.' : ''" />
+  } @else {
+    <table mat-table [dataSource]="rows()" [trackBy]="trackRow" matSort [matSortActive]="sort().active" [matSortDirection]="sort().direction" (matSortChange)="onSort($event)" class="tracking-table">
+      <ng-container matColumnDef="candidateName">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Candidate Name</th>
+        <td mat-cell *matCellDef="let r"><strong>{{ r.candidateName }}</strong>@if (r.isWalkIn) { <span class="walkin">Walk-in</span> }</td>
+      </ng-container>
+      <ng-container matColumnDef="candidateCode">
+        <th mat-header-cell *matHeaderCellDef>Candidate ID</th>
+        <td mat-cell *matCellDef="let r">{{ r.candidateCode }}</td>
+      </ng-container>
+      <ng-container matColumnDef="contactNumber">
+        <th mat-header-cell *matHeaderCellDef>Contact Number</th>
+        <td mat-cell *matCellDef="let r">{{ r.contactNumber ?? '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="position">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Position</th>
+        <td mat-cell *matCellDef="let r">{{ r.position }}</td>
+      </ng-container>
+      <ng-container matColumnDef="scheduled">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header="scheduledStart">Scheduled Interview Time</th>
+        <td mat-cell *matCellDef="let r">{{ r.scheduledStart | localDateTime: 'time' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="entry">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header="entryTime">Actual Entry Time</th>
+        <td mat-cell *matCellDef="let r">{{ r.entryTime | localDateTime: 'time' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="start">
+        <th mat-header-cell *matHeaderCellDef>Interview Start Time</th>
+        <td mat-cell *matCellDef="let r">{{ r.interviewStart | localDateTime: 'time' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="end">
+        <th mat-header-cell *matHeaderCellDef>Interview End Time</th>
+        <td mat-cell *matCellDef="let r">{{ r.interviewEnd | localDateTime: 'time' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="exit">
+        <th mat-header-cell *matHeaderCellDef>Actual Exit Time</th>
+        <td mat-cell *matCellDef="let r">{{ r.exitTime | localDateTime: 'time' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="waiting">
+        <th mat-header-cell *matHeaderCellDef>Total Waiting Time</th>
+        <td mat-cell *matCellDef="let r" [class.over]="r.waitingExceeded">
+          {{ minutes(r.waitingMinutes) }}
+          @if (r.waitingExceeded) { <mat-icon class="warn" aria-label="Waiting longer than the limit">schedule</mat-icon> }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="duration">
+        <th mat-header-cell *matHeaderCellDef>Total Interview Duration</th>
+        <td mat-cell *matCellDef="let r">{{ minutes(r.interviewMinutes) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Candidate Status</th>
+        <td mat-cell *matCellDef="let r"><app-status-badge kind="visit" [status]="r.status" /></td>
+      </ng-container>
+      <ng-container matColumnDef="addedBy">
+        <th mat-header-cell *matHeaderCellDef>Added By</th>
+        <td mat-cell *matCellDef="let r">{{ r.addedBy ?? '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Action</th>
+        <td mat-cell *matCellDef="let r">
+          @if (actions(r); as list) {
+            @if (list.length) {
+              <button mat-icon-button [matMenuTriggerFor]="menu" [attr.aria-label]="'Actions for ' + r.candidateName"><mat-icon>more_vert</mat-icon></button>
+              <mat-menu #menu="matMenu" xPosition="before">
+                @for (a of list; track a.label) {
+                  <button mat-menu-item (click)="a.run()"><mat-icon>{{ a.icon }}</mat-icon><span>{{ a.label }}</span></button>
+                }
+              </mat-menu>
+            } @else { <span class="none">—</span> }
+          }
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns" [class.overdue]="row.waitingExceeded" [class.faded]="row.status === 'CANCELLED' || row.status === 'NO_SHOW'"></tr>
+    </table>
+    <mat-paginator [length]="total()" [pageSize]="size()" [pageIndex]="page()" [pageSizeOptions]="[10, 25, 50]" (page)="onPage($event)" showFirstLastButtons />
+  }
+</div>

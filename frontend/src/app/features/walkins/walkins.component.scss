@@ -1,0 +1,6 @@
+.filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 4px; align-items: center; }
+.filters mat-form-field { width: 170px; }
+.filters .search { flex: 1 1 240px; max-width: 340px; }
+.table-wrap { overflow-x: auto; }
+.actions { white-space: nowrap; text-align: right; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

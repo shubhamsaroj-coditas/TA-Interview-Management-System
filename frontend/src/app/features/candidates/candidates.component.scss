@@ -1,0 +1,7 @@
+.filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 4px; align-items: center; }
+.filters mat-form-field { width: 180px; }
+.filters .search { flex: 1 1 280px; max-width: 380px; }
+.filters .exp { width: 110px; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover td { background: var(--app-surface-alt); }
+.table-wrap { overflow-x: auto; }

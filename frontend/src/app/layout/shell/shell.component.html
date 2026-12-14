@@ -1,0 +1,57 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav
+    #drawer
+    class="sidebar"
+    [mode]="isCompact() ? 'over' : 'side'"
+    [opened]="!isCompact()"
+    [fixedInViewport]="isCompact()"
+    role="navigation"
+    aria-label="Main navigation"
+  >
+    <div class="brand">
+      <mat-icon>badge</mat-icon>
+      <span>TA Interview<br />Management</span>
+    </div>
+    <nav class="menu">
+      @for (item of menu(); track item.path) {
+        <a
+          class="menu-item"
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          (click)="closeIfCompact()"
+        >
+          <mat-icon>{{ item.icon }}</mat-icon>
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="content">
+    <mat-toolbar class="topbar">
+      @if (isCompact()) {
+        <button mat-icon-button aria-label="Open menu" (click)="drawer.toggle()"><mat-icon>menu</mat-icon></button>
+      }
+      <span class="spacer"></span>
+      <app-notification-bell />
+      <button mat-button [matMenuTriggerFor]="userMenu" class="user-button" aria-label="Account menu">
+        <span class="avatar">{{ initials() }}</span>
+        <span class="user-text">
+          <span class="user-name">{{ user()?.fullName }}</span>
+          <span class="user-role">{{ roleText() }}</span>
+        </span>
+        <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+      </button>
+      <mat-menu #userMenu="matMenu" xPosition="before">
+        <button mat-menu-item (click)="changePassword()"><mat-icon>key</mat-icon><span>Change password</span></button>
+        <button mat-menu-item (click)="signOut()"><mat-icon>logout</mat-icon><span>Sign out</span></button>
+      </mat-menu>
+    </mat-toolbar>
+
+    @if (loading.isLoading()) {
+      <mat-progress-bar mode="indeterminate" class="progress" aria-label="Loading" />
+    }
+
+    <main class="page"><router-outlet /></main>
+  </mat-sidenav-content>
+</mat-sidenav-container>
