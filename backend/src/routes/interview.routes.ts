@@ -52,7 +52,11 @@ const listQuery = paginationQuery.extend({
   interviewerId: z.coerce.number().int().positive().optional(),
   candidateId: z.coerce.number().int().positive().optional(),
 });
-const calendarQuery = z.object({ from: ymd, to: ymd }).refine((v) => v.from <= v.to, { message: 'from must not be after to', path: ['to'] });
+const MAX_CALENDAR_DAYS = 93;
+const calendarQuery = z
+  .object({ from: ymd, to: ymd })
+  .refine((v) => v.from <= v.to, { message: 'from must not be after to', path: ['to'] })
+  .refine((v) => (Date.parse(v.to) - Date.parse(v.from)) / 86_400_000 <= MAX_CALENDAR_DAYS, { message: `Choose a range of at most ${MAX_CALENDAR_DAYS} days`, path: ['to'] });
 const availabilityQuery = z.object({ interviewerId: z.coerce.number().int().positive(), date: ymd });
 
 /**

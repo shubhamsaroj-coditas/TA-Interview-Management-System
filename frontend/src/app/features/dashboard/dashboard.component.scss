@@ -24,3 +24,4 @@
 }
 tr.faded td { color: var(--app-muted); }
 td, th { white-space: nowrap; }
+.stale-note { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; font-size: 14px; color: var(--status-warning-fg); background: var(--status-warning-bg); mat-icon { font-size: 18px; width: 18px; height: 18px; } }

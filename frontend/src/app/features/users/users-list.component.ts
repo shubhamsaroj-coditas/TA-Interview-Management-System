@@ -23,6 +23,7 @@ import { StatusBadgeComponent } from '../../shared/status-badge/status-badge.com
 import { ResetPasswordDialogComponent } from './reset-password-dialog.component';
 import { UserFormDialogComponent } from './user-form-dialog.component';
 import { UsersService, type UserDto } from './users.service';
+import { LatestOnly } from '../../core/latest-only';
 
 @Component({
   selector: 'app-users-list',
@@ -36,6 +37,7 @@ import { UsersService, type UserDto } from './users.service';
   styleUrl: './users-list.component.scss',
 })
 export class UsersListComponent implements OnInit {
+  private readonly latest = new LatestOnly();
   private readonly service = inject(UsersService);
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
@@ -81,7 +83,7 @@ export class UsersListComponent implements OnInit {
         role: this.roleFilter.value,
         active: this.statusFilter.value === '' ? '' : this.statusFilter.value === 'true',
       })
-      .subscribe({
+      .pipe(this.latest.only()).subscribe({
         next: (p) => {
           this.users.set(p.content);
           this.total.set(p.totalElements);

@@ -24,6 +24,7 @@ import { CorrectTimeDialogComponent } from './correct-time-dialog.component';
 import { HistoryDialogComponent } from './history-dialog.component';
 import { TrackingService, type TrackingRow } from './tracking.service';
 import { formatMinutes } from './zoned-time';
+import { LatestOnly } from '../../core/latest-only';
 
 interface RowAction {
   label: string;
@@ -45,6 +46,7 @@ const REFRESH_MS = 30_000;
   styleUrl: './entry-exit.component.scss',
 })
 export class EntryExitComponent implements OnInit {
+  private readonly latest = new LatestOnly();
   private readonly service = inject(TrackingService);
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
@@ -69,6 +71,8 @@ export class EntryExitComponent implements OnInit {
   protected readonly total = signal(0);
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
+  /** A background refresh failed: the table shows older data, and says so. */
+  protected readonly stale = signal(false);
   protected readonly threshold = signal(15);
   protected readonly timezone = signal('');
   protected readonly page = signal(0);
@@ -95,17 +99,19 @@ export class EntryExitComponent implements OnInit {
     const { active, direction } = this.sort();
     this.service
       .list({ date: this.date.value, q: this.search.value.trim(), position: this.position.value.trim(), status: this.status.value, page: this.page() + 1, size: this.size(), sort: direction ? `${active},${direction}` : undefined }, silent)
-      .subscribe({
+      .pipe(this.latest.only(silent)).subscribe({
         next: (p) => {
           this.rows.set(p.content);
           this.total.set(p.totalElements);
           this.threshold.set(p.waitingThresholdMinutes);
           this.timezone.set(p.timezone);
           this.failed.set(false);
+          this.stale.set(false);
           this.loaded.set(true);
         },
         error: () => {
           if (!silent) this.failed.set(true);
+          else this.stale.set(true);
           this.loaded.set(true);
         },
       });

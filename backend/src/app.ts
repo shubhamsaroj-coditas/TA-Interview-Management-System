@@ -17,6 +17,7 @@ export interface AppOptions {
 export function createApp({ db, configure }: AppOptions): Express {
   const app = express();
   app.disable('x-powered-by');
+  if (env.trustProxy) app.set('trust proxy', env.trustProxy);
   // Swagger UI needs inline scripts, so the strict CSP is skipped for /api/docs only.
   app.use(/^(?!\/api\/docs).*/, helmet());
   app.use(cors({ origin: env.corsOrigin }));

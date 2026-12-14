@@ -71,7 +71,7 @@
       @if (d.rule) { <p class="rule"><mat-icon>info</mat-icon> {{ d.rule }}</p> }
 
       @if (d.chart && d.page.totalElements > 0) {
-        <div class="chart" role="img" [attr.aria-label]="d.chart.title">
+        <div class="chart" role="img" [attr.aria-label]="chartSummary(d)">
           <h3>{{ d.chart.title }}</h3>
           <div class="bars">
             @for (l of d.chart.labels; track $index) {

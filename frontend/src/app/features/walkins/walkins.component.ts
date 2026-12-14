@@ -21,6 +21,7 @@ import { InterviewFormDialogComponent } from '../scheduling/interview-form-dialo
 import { dateInZone } from '../tracking/zoned-time';
 import { WalkInFormDialogComponent } from './walkin-form-dialog.component';
 import { WalkInsService, type WalkInRow } from './walkins.service';
+import { LatestOnly } from '../../core/latest-only';
 
 @Component({
   selector: 'app-walkins',
@@ -30,6 +31,7 @@ import { WalkInsService, type WalkInRow } from './walkins.service';
   styleUrl: './walkins.component.scss',
 })
 export class WalkInsComponent implements OnInit {
+  private readonly latest = new LatestOnly();
   private readonly service = inject(WalkInsService);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
@@ -68,7 +70,7 @@ export class WalkInsComponent implements OnInit {
     const { active, direction } = this.sort();
     const from = this.from.value || this.today;
     const to = this.to.value || from;
-    this.service.list({ from, to: to < from ? from : to, q: this.search.value.trim(), page: this.page() + 1, size: this.size(), sort: direction ? `${active},${direction}` : undefined }).subscribe({
+    this.service.list({ from, to: to < from ? from : to, q: this.search.value.trim(), page: this.page() + 1, size: this.size(), sort: direction ? `${active},${direction}` : undefined }).pipe(this.latest.only()).subscribe({
       next: (p) => { this.rows.set(p.content); this.total.set(p.totalElements); this.failed.set(false); this.loaded.set(true); },
       error: () => { this.failed.set(true); this.loaded.set(true); },
     });

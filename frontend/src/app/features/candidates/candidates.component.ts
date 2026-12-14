@@ -18,6 +18,7 @@ import { CandidateFormDialogComponent } from './candidate-form-dialog.component'
 import { CandidateProfileDialogComponent } from './candidate-profile-dialog.component';
 import { CandidatesService, type Candidate } from './candidates.service';
 import { DuplicatesDialogComponent } from './duplicates-dialog.component';
+import { LatestOnly } from '../../core/latest-only';
 
 const SOURCES = ['Referral', 'LinkedIn', 'Job portal', 'Campus', 'Agency', 'Walk-in', 'Other'];
 
@@ -29,6 +30,7 @@ const SOURCES = ['Referral', 'LinkedIn', 'Job portal', 'Campus', 'Agency', 'Walk
   styleUrl: './candidates.component.scss',
 })
 export class CandidatesComponent implements OnInit {
+  private readonly latest = new LatestOnly();
   private readonly service = inject(CandidatesService);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
@@ -89,7 +91,7 @@ export class CandidatesComponent implements OnInit {
         minExperience: num(this.minExp.value),
         maxExperience: num(this.maxExp.value),
       })
-      .subscribe({
+      .pipe(this.latest.only()).subscribe({
         next: (p) => {
           this.rows.set(p.content);
           this.total.set(p.totalElements);

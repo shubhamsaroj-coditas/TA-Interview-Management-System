@@ -40,7 +40,7 @@ import { SessionService } from '../../core/services/session.service';
 export class ShellComponent implements OnInit {
   private readonly session = inject(SessionService);
   private readonly auth = inject(AuthService);
-  private readonly appSettings = inject(AppSettingsService);
+  protected readonly appSettings = inject(AppSettingsService);
   private readonly dialog = inject(MatDialog);
   protected readonly loading = inject(LoadingService);
   private readonly sidenav = viewChild.required(MatSidenav);

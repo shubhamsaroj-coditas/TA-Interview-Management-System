@@ -223,7 +223,7 @@ export function calendar(db: Db, user: AuthUser, from: string, to: string): Cale
     .prepare(
       `SELECT i.id, i.scheduled_start AS start, i.scheduled_end AS end, c.full_name AS candidateName, i.round_name AS round, iv.name AS interviewerName, i.mode, i.status
        FROM interviews i JOIN candidates c ON c.id = i.candidate_id LEFT JOIN interviewers iv ON iv.id = i.interviewer_id
-       WHERE i.scheduled_start >= ? AND i.scheduled_start < ?${scope.sql} ORDER BY i.scheduled_start LIMIT 1000`,
+       WHERE i.scheduled_start >= ? AND i.scheduled_start < ?${scope.sql} ORDER BY i.scheduled_start LIMIT 5000`,
     )
     .all(dayStartUtc(db, from), endUtc, ...scope.params) as CalendarItem[];
 }

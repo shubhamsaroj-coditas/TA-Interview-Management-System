@@ -49,6 +49,7 @@ export function authRoutes(db: Db, throttle = new LoginThrottle(env.loginMaxAtte
       throw unauthorized('Invalid email or password');
     }
     if (!row.active) {
+      throttle.recordFailure(key); // guessing against a deactivated account is throttled like any other
       throw forbidden('This account has been deactivated. Contact an administrator.');
     }
 
@@ -76,10 +77,19 @@ export function authRoutes(db: Db, throttle = new LoginThrottle(env.loginMaxAtte
 
   router.post('/change-password', authenticate(db), validate({ body: changePasswordBody }), (req, res) => {
     const { currentPassword, newPassword } = req.body as z.infer<typeof changePasswordBody>;
+    // A stolen access token must not be able to guess the current password without limit.
+    const key = `password-change:${req.user!.id}|${req.ip}`;
+    const wait = throttle.retryAfterSeconds(key);
+    if (wait > 0) {
+      res.setHeader('Retry-After', String(wait));
+      throw new AppError(429, 'TOO_MANY_ATTEMPTS', `Too many failed attempts. Try again in ${Math.ceil(wait / 60)} minute(s).`);
+    }
     const row = db.prepare('SELECT password_hash AS hash FROM users WHERE id = ?').get(req.user!.id) as { hash: string };
     if (!verifyPassword(currentPassword, row.hash)) {
+      throttle.recordFailure(key);
       throw validationError([{ field: 'currentPassword', message: 'Current password is incorrect' }]);
     }
+    throttle.recordSuccess(key);
     db.transaction(() => {
       db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(newPassword), req.user!.id);
       revokeAllSessions(db, req.user!.id);

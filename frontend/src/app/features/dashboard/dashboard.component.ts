@@ -25,6 +25,7 @@ import { DashboardService, type DashboardSummary, type Option, type ScheduleRow 
 import { InterviewDetailDialogComponent } from './interview-detail-dialog.component';
 import { InterviewFormDialogComponent } from '../scheduling/interview-form-dialog.component';
 import { SchedulingService } from '../scheduling/scheduling.service';
+import { LatestOnly } from '../../core/latest-only';
 
 interface CardDef {
   key: keyof DashboardSummary;
@@ -48,6 +49,7 @@ const REFRESH_MS = 60_000;
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
+  private readonly latest = new LatestOnly();
   private readonly service = inject(DashboardService);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
@@ -82,6 +84,8 @@ export class DashboardComponent implements OnInit {
   protected readonly total = signal(0);
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
+  /** A background refresh failed: the table shows older data, and says so. */
+  protected readonly stale = signal(false);
   protected readonly departments = signal<Option[]>([]);
   protected readonly interviewers = signal<Option[]>([]);
 
@@ -139,15 +143,17 @@ export class DashboardComponent implements OnInit {
         },
         silent,
       )
-      .subscribe({
+      .pipe(this.latest.only(silent)).subscribe({
         next: (p) => {
           this.rows.set(p.content);
           this.total.set(p.totalElements);
           this.failed.set(false);
+          this.stale.set(false);
           this.loaded.set(true);
         },
         error: () => {
           if (!silent) this.failed.set(true);
+          else this.stale.set(true);
           this.loaded.set(true);
         },
       });

@@ -22,6 +22,7 @@ import { addDays, dateInZone } from '../tracking/zoned-time';
 import { InterviewFormDialogComponent } from './interview-form-dialog.component';
 import { ManageInterviewDialogComponent } from './manage-interview-dialog.component';
 import { SchedulingService, type CalendarItem, type ListRow } from './scheduling.service';
+import { LatestOnly } from '../../core/latest-only';
 
 type View = 'day' | 'week' | 'month' | 'list';
 
@@ -44,6 +45,7 @@ interface Cell {
   styleUrl: './schedule.component.scss',
 })
 export class ScheduleComponent implements OnInit {
+  private readonly latest = new LatestOnly();
   private readonly service = inject(SchedulingService);
   private readonly dialog = inject(MatDialog);
   private readonly tz = inject(TimezoneService);
@@ -125,14 +127,16 @@ export class ScheduleComponent implements OnInit {
   protected load(): void {
     if (this.view() === 'list') return this.loadList();
     const { from, to } = this.range();
-    this.service.calendar(from, to).subscribe({
+    this.loaded.set(false); // no "nothing scheduled" message while the next range is loading
+    this.service.calendar(from, to).pipe(this.latest.only()).subscribe({
       next: (items) => { this.items.set(items); this.failed.set(false); this.loaded.set(true); },
       error: () => { this.failed.set(true); this.loaded.set(true); },
     });
   }
 
   private loadList(): void {
-    this.service.list({ q: this.search.value.trim(), status: this.status.value, page: this.page() + 1, size: this.size(), sort: 'start,desc' }).subscribe({
+    this.loaded.set(false);
+    this.service.list({ q: this.search.value.trim(), status: this.status.value, page: this.page() + 1, size: this.size(), sort: 'start,desc' }).pipe(this.latest.only()).subscribe({
       next: (p) => { this.rows.set(p.content); this.total.set(p.totalElements); this.failed.set(false); this.loaded.set(true); },
       error: () => { this.failed.set(true); this.loaded.set(true); },
     });

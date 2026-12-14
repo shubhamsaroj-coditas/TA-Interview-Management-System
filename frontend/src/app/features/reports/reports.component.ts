@@ -154,6 +154,12 @@ export class ReportsComponent implements OnInit {
     });
   }
 
+  /** The chart as text for screen readers: the title, then each label with its value. */
+  protected chartSummary(d: ReportData): string {
+    if (!d.chart) return '';
+    return `${d.chart.title}: ${d.chart.labels.map((l, i) => `${l} ${d.chart!.values[i]}`).join(', ')}`;
+  }
+
   protected barPercent(v: number): number {
     return Math.round((v / this.maxBar()) * 100);
   }

@@ -65,6 +65,7 @@
   </div>
 
   <div class="table-wrap">
+    @if (stale()) { <p class="stale-note" role="status"><mat-icon>sync_problem</mat-icon> Could not refresh. Showing the last data received.</p> }
     @if (failed()) {
       <app-empty-state icon="error_outline" title="Could not load the schedule" message="Check your connection and try again.">
         <button mat-stroked-button (click)="refreshAll()">Retry</button>

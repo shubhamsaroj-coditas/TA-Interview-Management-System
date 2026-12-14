@@ -52,6 +52,6 @@
       <mat-progress-bar mode="indeterminate" class="progress" aria-label="Loading" />
     }
 
-    <main class="page"><router-outlet /></main>
+    <main class="page">@if (appSettings.ready()) { <router-outlet /> }</main>
   </mat-sidenav-content>
 </mat-sidenav-container>

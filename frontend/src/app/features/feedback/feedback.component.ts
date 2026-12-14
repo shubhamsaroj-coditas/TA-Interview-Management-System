@@ -19,6 +19,7 @@ import { StatusBadgeComponent } from '../../shared/status-badge/status-badge.com
 import { FeedbackDetailDialogComponent } from './feedback-detail-dialog.component';
 import { FeedbackFormDialogComponent } from './feedback-form-dialog.component';
 import { FeedbackService, RECOMMENDATIONS, type Feedback, type PendingFeedback } from './feedback.service';
+import { LatestOnly } from '../../core/latest-only';
 
 /**
  * Interviewers see the interviews waiting for their feedback and the feedback they wrote. Admin and TA see all feedback.
@@ -32,6 +33,7 @@ import { FeedbackService, RECOMMENDATIONS, type Feedback, type PendingFeedback }
   styleUrl: './feedback.component.scss',
 })
 export class FeedbackComponent implements OnInit {
+  private readonly latest = new LatestOnly();
   private readonly service = inject(FeedbackService);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
@@ -83,7 +85,7 @@ export class FeedbackComponent implements OnInit {
         size: this.size(),
         sort: direction ? `${active},${direction}` : undefined,
       })
-      .subscribe({
+      .pipe(this.latest.only()).subscribe({
         next: (p) => {
           this.rows.set(p.content);
           this.total.set(p.totalElements);

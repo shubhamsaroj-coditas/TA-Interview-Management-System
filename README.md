@@ -63,10 +63,19 @@ cd frontend; npx ng test --no-watch
 | 09 Reports and analytics | Built: 12 reports with filters, summaries, charts, CSV and Excel export, Admin and TA only. 231 backend and 96 frontend tests passed when built |
 | 10 Notifications | Built: in-app bell with unread badge and 30-second refresh, events for schedule, assign, reschedule, cancel, arrival and long wait (alerted once), channel abstraction for email later. 253 backend and 104 frontend tests passed when built |
 | 11 Settings | Built: Admin screen and API for timezone, waiting threshold, Reception walk-ins and no-show grace period; validated, confirmed, audited, effective immediately. 271 backend and 114 frontend tests pass at that point |
-| All modules | Implemented and verified: 282 backend and 123 frontend tests pass, production build succeeds, all 74 API endpoints documented at /api/docs, ER diagram in `00-foundation-and-shared/er-diagram.md`. See the deferred lists in each module's requirements.md |
+| All modules | Implemented and verified: 312 backend and 134 frontend tests pass, production build succeeds, all 74 API endpoints documented at /api/docs, ER diagram in `00-foundation-and-shared/er-diagram.md`. See the deferred lists in each module's requirements.md |
 
 
 
 ## Final review
 
-Backend, frontend and documentation were reviewed independently after all modules were built. Fixed: calendar-invalid dates (a weekly report on `2023-02-31` could hang the server), Reception and interviewer data exposure through dashboard detail and search, check-in rules (today only, no double booking on a late arrival), day ranges in zones at +12 or more, session lifetime, merge safety, timezone refresh in the UI, token-refresh error handling, report export and race handling, and stale documentation. Known and deliberately left: refresh-token reuse detection, per-IP login throttle design, stale-response guards on the other list screens, and the items in each module's deferred list.
+Backend, frontend and documentation were reviewed independently after all modules were built, and every finding was fixed.
+
+- **Server safety:** a calendar-invalid date (a weekly report on `2023-02-31`) could hang the server; all date inputs are now checked as real dates, sort and page parameters are hardened, and reports and the calendar have bounded ranges.
+- **Data exposure:** Reception no longer gets candidate email, experience or source through dashboard detail; interviewers cannot find hidden mobile numbers by searching, cannot probe candidate ids through feedback, and do not see TA's internal notes or reschedule history.
+- **Rules:** check-in, check-out and No Show apply to today's visit only; a late check-in no longer double-books an interviewer; day ranges are right in every timezone (including +12 and above); merging keeps the visit that holds the real arrival and removes files only after the commit.
+- **Sessions and sign-in:** a session has one absolute lifetime; replaying an already used refresh token ends all of that user's sessions (with a 15-second grace for a lost response); the login throttle also counts per email across addresses, counts attempts on deactivated accounts, forgets idle entries, and guards change-password; `TRUST_PROXY` makes the throttle see real client addresses behind a proxy.
+- **Input checks:** strict mobile format, empty or boolean numbers rejected instead of becoming 0 or 1.
+- **Frontend:** the display timezone is loaded before any page is built and times follow later changes; a retried request after a token refresh shows its errors; a network blip does not sign the user out; open dialogs close when the session ends; report exports use the applied filters; every list screen shows only its newest response and keeps its open row menus during background refresh; a failed background refresh is shown; the report chart has a text alternative.
+
+Still true by design: a tab left open across midnight keeps showing the day it was opened on until the filters are changed.

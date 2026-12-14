@@ -14,10 +14,19 @@ export const emailField = z.string().trim().toLowerCase().email('Enter a valid e
 export const mobileField = z
   .string()
   .trim()
+  // Digits with an optional leading + and the usual separators only: "call 9876543210 now" is not a mobile number.
+  .refine((v) => /^\+?[\d\s\-().]+$/.test(v), 'Enter a valid mobile number')
   .refine((v) => {
     const n = normalizeMobile(v);
     return n.length >= 10 && n.length <= 15;
   }, 'Enter a valid mobile number');
+
+/**
+ * A number from JSON or a query string. Unlike z.coerce.number() alone, an empty string, a boolean or an array is an error
+ * instead of silently becoming 0 or 1.
+ */
+export const strictNumber = (message = 'Enter a number') =>
+  z.preprocess((v) => ((typeof v === 'string' && v.trim() === '') || typeof v === 'boolean' || Array.isArray(v) ? Number.NaN : v), z.coerce.number({ error: message }));
 
 /** A real calendar date as yyyy-mm-dd. "2023-02-31" matches the shape but is not a date, and is refused. */
 export const ymd = z

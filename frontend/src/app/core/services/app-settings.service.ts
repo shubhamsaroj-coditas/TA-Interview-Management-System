@@ -21,21 +21,25 @@ export class AppSettingsService {
   private readonly tz = inject(TimezoneService);
   private readonly toast = inject(ToastService);
 
-  readonly waitingThresholdMinutes = signal(15);
-  readonly receptionCanAddWalkIns = signal(false);
+  /** False until the first load has finished (or failed), so screens are not built with the default timezone. */
+  readonly ready = signal(false);
 
   load(): void {
     this.http
       .get<PublicSettings>(`${API_BASE}/settings/public`, { context: new HttpContext().set(SKIP_LOADING, true).set(SKIP_ERROR_TOAST, true) })
       .subscribe({
-        next: (s) => this.apply(s),
-        error: () => this.toast.error('Could not load the display settings. Times may show in the default timezone.'),
+        next: (s) => {
+          this.apply(s);
+          this.ready.set(true);
+        },
+        error: () => {
+          this.toast.error('Could not load the display settings. Times may show in the default timezone.');
+          this.ready.set(true);
+        },
       });
   }
 
   apply(s: PublicSettings): void {
     this.tz.set(s.timezone);
-    this.waitingThresholdMinutes.set(s.waitingThresholdMinutes);
-    this.receptionCanAddWalkIns.set(s.receptionCanAddWalkIns);
   }
 }

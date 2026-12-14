@@ -132,3 +132,24 @@ describe('smaller hardening', () => {
     });
   });
 });
+
+describe('input validation', () => {
+  const candidate = (over: Record<string, unknown>) => ({ fullName: 'Valid Person', email: `v${Math.random().toString(36).slice(2)}@example.com`, mobile: '9876501234', position: 'Engineer', totalExperienceYears: 3, ...over });
+  it('rejects a mobile field with words around the digits, accepts the usual formats', async () => {
+    const h = await as('ta@ta-ims.local');
+    expect((await request(app).post('/api/candidates').set(h).send(candidate({ mobile: 'call 9876543210 now' }))).status).toBe(400);
+    expect((await request(app).post('/api/candidates').set(h).send(candidate({ mobile: '+91 98765-43211' }))).status).toBe(201);
+  });
+  it('an empty or boolean experience is an error, not zero; blank (null) is still allowed', async () => {
+    const h = await as('ta@ta-ims.local');
+    expect((await request(app).post('/api/candidates').set(h).send(candidate({ totalExperienceYears: '' }))).status).toBe(400);
+    expect((await request(app).post('/api/candidates').set(h).send(candidate({ totalExperienceYears: true, mobile: '9876501235' }))).status).toBe(400);
+    expect((await request(app).post('/api/candidates').set(h).send(candidate({ totalExperienceYears: null, mobile: '9876501236' }))).status).toBe(201);
+    expect((await request(app).get('/api/candidates?minExperience=').set(h)).status).toBe(400);
+  });
+  it('the calendar refuses an unbounded range', async () => {
+    const h = await as('ta@ta-ims.local');
+    expect((await request(app).get('/api/interviews/calendar?from=2020-01-01&to=2026-12-31').set(h)).status).toBe(400);
+    expect((await request(app).get('/api/interviews/calendar?from=2026-12-01&to=2027-01-10').set(h)).status).toBe(200);
+  });
+});

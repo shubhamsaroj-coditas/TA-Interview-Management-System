@@ -2,6 +2,7 @@ import type { Db } from './database.js';
 import * as m001 from './migrations/001_init_schema.js';
 import * as m002 from './migrations/002_candidate_duplicate_reviews.js';
 import * as m003 from './migrations/003_notification_dedupe.js';
+import * as m004 from './migrations/004_refresh_token_rotation.js';
 
 interface Migration {
   id: string;
@@ -13,6 +14,7 @@ export const migrations: Migration[] = [
   { id: '001_init_schema', up: m001.up },
   { id: '002_candidate_duplicate_reviews', up: m002.up },
   { id: '003_notification_dedupe', up: m003.up },
+  { id: '004_refresh_token_rotation', up: m004.up },
 ];
 
 export function runMigrations(db: Db): string[] {

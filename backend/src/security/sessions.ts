@@ -31,11 +31,26 @@ export function revokeAllSessions(db: Db, userId: number): void {
   db.prepare('UPDATE refresh_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').run(new Date().toISOString(), userId);
 }
 
+/** A client that lost the response to a refresh may retry with the old token; this much time is forgiven. */
+const REUSE_GRACE_MS = 15_000;
+
+/**
+ * A refresh token that was already exchanged is presented again after the grace period: either the thief or the owner
+ * holds a stolen copy, and we cannot tell which. Every session of that user is ended so both have to sign in again.
+ */
+function detectReuse(db: Db, refreshToken: string): void {
+  const used = db.prepare('SELECT user_id AS userId, rotated_at AS rotatedAt FROM refresh_tokens WHERE token_hash = ?').get(hashToken(refreshToken)) as
+    | { userId: number; rotatedAt: string | null }
+    | undefined;
+  if (used?.rotatedAt && Date.now() - Date.parse(used.rotatedAt) > REUSE_GRACE_MS) revokeAllSessions(db, used.userId);
+}
+
 /**
  * Exchanges a refresh token for a new session (rotation): the old one is revoked, so a stolen token
  * can be used at most once. Returns null if the token is unknown, used, expired or the user is inactive.
  */
 export function rotateSession(db: Db, refreshToken: string): { tokens: Tokens; userId: number } | null {
+  detectReuse(db, refreshToken);
   const row = db
     .prepare(
       `SELECT rt.id, rt.user_id AS userId, rt.expires_at AS expiresAt FROM refresh_tokens rt JOIN users u ON u.id = rt.user_id
@@ -44,7 +59,7 @@ export function rotateSession(db: Db, refreshToken: string): { tokens: Tokens; u
     .get(hashToken(refreshToken), new Date().toISOString()) as { id: number; userId: number; expiresAt: string } | undefined;
   if (!row) return null;
   return db.transaction(() => {
-    revokeSession(db, row.id);
+    db.prepare('UPDATE refresh_tokens SET revoked_at = ?, rotated_at = ? WHERE id = ?').run(new Date().toISOString(), new Date().toISOString(), row.id);
     return { tokens: createSession(db, row.userId, row.expiresAt), userId: row.userId };
   })();
 }

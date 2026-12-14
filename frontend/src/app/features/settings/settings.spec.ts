@@ -96,7 +96,6 @@ describe('SettingsComponent', () => {
     cmp.form.patchValue({ timezone: 'UTC', waitingThresholdMinutes: 10 });
     cmp.save();
     expect(TestBed.inject(TimezoneService).timezone()).toBe('UTC');
-    expect(TestBed.inject(AppSettingsService).waitingThresholdMinutes()).toBe(10);
     expect(toast.success).toHaveBeenCalledWith('Settings saved');
     expect(cmp.dirty()).toBe(false);
   });

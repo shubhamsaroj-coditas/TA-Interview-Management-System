@@ -9,7 +9,7 @@ import {
   candidateInterviews, createCandidate, dismissDuplicate, duplicatePairs, getCandidate, listCandidates, mergeCandidates, resumeForDownload, saveResume, updateCandidate,
 } from '../services/candidateService.js';
 import { buildPage, paginationQuery } from '../utils/pagination.js';
-import { emailField, idParam, mobileField } from '../validation/common.js';
+import { emailField, idParam, mobileField, strictNumber } from '../validation/common.js';
 import { validate } from '../validation/validate.js';
 
 const text = (label: string, min: number, max: number) =>
@@ -21,7 +21,7 @@ const candidateBody = z.object({
   mobile: mobileField,
   position: text('Position', 1, 100),
   departmentId: z.coerce.number().int().positive().nullable().optional(),
-  totalExperienceYears: z.coerce.number().min(0, 'Experience cannot be negative').max(60, 'Experience must be at most 60 years').nullable().optional(),
+  totalExperienceYears: strictNumber('Experience must be a number').pipe(z.number().min(0, 'Experience cannot be negative').max(60, 'Experience must be at most 60 years')).nullable().optional(),
   source: z.string().trim().max(50).nullable().optional().transform((v) => v || null),
 });
 
@@ -30,8 +30,8 @@ const listQuery = paginationQuery.extend({
   position: z.string().trim().max(100).optional(),
   departmentId: z.coerce.number().int().positive().optional(),
   source: z.string().trim().max(50).optional(),
-  minExperience: z.coerce.number().min(0).optional(),
-  maxExperience: z.coerce.number().min(0).optional(),
+  minExperience: strictNumber().pipe(z.number().min(0)).optional(),
+  maxExperience: strictNumber().pipe(z.number().min(0)).optional(),
 });
 const pairBody = z.object({ candidateId: z.coerce.number().int().positive(), otherId: z.coerce.number().int().positive() });
 const mergeBody = z.object({ duplicateId: z.coerce.number().int().positive() });

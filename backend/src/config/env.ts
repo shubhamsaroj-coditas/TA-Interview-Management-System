@@ -25,6 +25,8 @@ export const env = {
   // Resumes are stored here under random names. The database is in memory, so the folder is emptied at start-up.
   uploadDir: process.env.UPLOAD_DIR ?? 'uploads',
   maxResumeBytes: Number(process.env.MAX_RESUME_BYTES ?? 5 * 1024 * 1024),
+  /** Set TRUST_PROXY=1 behind one reverse proxy so the login throttle sees each client's own address, not the proxy's. */
+  trustProxy: process.env.TRUST_PROXY === undefined || process.env.TRUST_PROXY === '' ? false : Number.isNaN(Number(process.env.TRUST_PROXY)) ? process.env.TRUST_PROXY === 'true' : Number(process.env.TRUST_PROXY),
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:4200',
   adminEmail: process.env.ADMIN_EMAIL ?? 'admin@ta-ims.local',
   adminPassword: process.env.ADMIN_PASSWORD || undefined,

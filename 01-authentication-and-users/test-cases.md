@@ -27,3 +27,6 @@ Written before implementation, from requirements.md. Stack: Node.js (backend) + 
 | AUTH-21 | F | Unlock is Admin only | User locked | Non-admin calls unlock | 403 and account stays locked | P1 | Passed (automated) |
 | AUTH-22 | F | Change own password | Signed in | User menu → Change password with right current password | All sessions end; sign-in page says password changed; old password refused, new one works | P1 | Passed (automated + browser) |
 | AUTH-23 | V | Change password validation | Dialog open | Wrong current / weak new / mismatch / same as current | Clear message each; wrong current shown on that field; nothing changes | P1 | Passed (automated + browser) |
+| AUTH-24 | S | Refresh token reuse ends all sessions | Token already exchanged | Replay it after the grace period | 401 and every session of that user ends; a quick retry does not | P1 | Passed (automated) |
+| AUTH-25 | S | A session cannot be renewed forever | Signed in | Refresh repeatedly | Expiry stays at the original sign-in lifetime | P2 | Passed (automated) |
+| AUTH-26 | S | Throttle covers many addresses, deactivated accounts and change-password | Guessing | Spread guesses; guess a deactivated account; guess current password | Locked after the limit in each case | P1 | Passed (automated) |

@@ -22,6 +22,7 @@ import { StatusBadgeComponent } from '../../shared/status-badge/status-badge.com
 import { InterviewerDetailDialogComponent } from './interviewer-detail-dialog.component';
 import { InterviewerFormDialogComponent } from './interviewer-form-dialog.component';
 import { InterviewersService, type Interviewer } from './interviewers.service';
+import { LatestOnly } from '../../core/latest-only';
 
 @Component({
   selector: 'app-interviewers',
@@ -31,6 +32,7 @@ import { InterviewersService, type Interviewer } from './interviewers.service';
   styleUrl: './interviewers.component.scss',
 })
 export class InterviewersComponent implements OnInit {
+  private readonly latest = new LatestOnly();
   private readonly service = inject(InterviewersService);
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
@@ -77,7 +79,7 @@ export class InterviewersComponent implements OnInit {
         size: this.size(),
         sort: direction ? `${active},${direction}` : undefined,
       })
-      .subscribe({
+      .pipe(this.latest.only()).subscribe({
         next: (p) => {
           this.rows.set(p.content);
           this.total.set(p.totalElements);
